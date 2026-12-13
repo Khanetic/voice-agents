@@ -17,6 +17,7 @@ from app.schemas.appointment import (
     AppointmentUpdate,
 )
 from app.schemas.customer import CustomerIn
+from app.services.booking_rules import find_service, missing_required, validate_details
 from app.services.scheduling import is_within_hours
 
 router = APIRouter(prefix="/appointments", tags=["appointments"])
@@ -31,28 +32,6 @@ def outside_hours(agent: dict, starts: datetime, ends: datetime) -> bool:
     """True when the booking is not fully inside one opening range (agent's timezone)."""
     tz = agent.get("timezone") or "UTC"
     return not is_within_hours(starts, ends, agent.get("business_hours"), tz)
-
-
-_JSON_TYPES = {"string": str, "boolean": bool, "integer": int, "number": int | float}
-
-
-def _check_details(details: dict, fields: dict[str, dict]) -> dict:
-    """Only the template's booking fields, with their JSON-schema type and length."""
-    out = {}
-    for key, value in details.items():
-        spec = fields.get(key)
-        if spec is None:
-            allowed = ", ".join(fields) or "none"
-            raise _invalid(f"details.{key}", f"unknown field; allowed: {allowed}")
-        if value is None:
-            continue
-        expected = _JSON_TYPES.get(spec.get("type", "string"), str)
-        if not isinstance(value, expected) or (expected is not bool and isinstance(value, bool)):
-            raise _invalid(f"details.{key}", f"must be {spec.get('type', 'string')}")
-        if isinstance(value, str) and len(value) > spec.get("maxLength", 500):
-            raise _invalid(f"details.{key}", "too long")
-        out[key] = value
-    return out
 
 
 async def _customer_id(repo: Repository, owner: CurrentUser, c: CustomerIn | None) -> str | None:
@@ -101,10 +80,7 @@ async def create_appointment(body: AppointmentCreate, owner: Owner, repo: Repo) 
     if template is None or template.booking_label is None:
         raise ConflictError("This agent does not take bookings")
 
-    service = next(
-        (s for s in agent.get("services") or [] if s["name"].casefold() == body.service.casefold()),
-        None,
-    )
+    service = find_service(agent, body.service)
     if service is None:
         raise _invalid("service", "unknown service for this agent")
     ends_at = body.ends_at or body.starts_at + timedelta(minutes=service["duration_min"])
@@ -114,13 +90,14 @@ async def create_appointment(body: AppointmentCreate, owner: Owner, repo: Repo) 
         "max_party_size"
     ]:
         raise _invalid("party_size", f"party size above {agent['max_party_size']}")
-    for field in template.booking_required:
-        missing = body.party_size is None if field == "party_size" else not body.details.get(field)
-        if missing:
-            loc = field if field == "party_size" else f"details.{field}"
-            raise _invalid(loc, f"{field} is required")
-
-    details = _check_details(body.details, template.booking_fields)
+    try:
+        details = validate_details(body.details, template.booking_fields)
+    except ValueError as e:
+        field, msg = e.args
+        raise _invalid(f"details.{field}", msg) from e
+    for field in missing_required(template.booking_required, body.party_size, details):
+        loc = field if field == "party_size" else f"details.{field}"
+        raise _invalid(loc, f"{field} is required")
     if outside_hours(agent, body.starts_at, ends_at):
         details["outside_hours"] = True
 
