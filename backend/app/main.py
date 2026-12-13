@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import me
 from app.core.config import get_settings
+from app.core.errors import register_exception_handlers
 from app.core.logging import setup_logging
 
 settings = get_settings()
@@ -22,6 +23,7 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["x-request-id"],
 )
+register_exception_handlers(app)
 
 
 @app.middleware("http")
