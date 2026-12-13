@@ -61,11 +61,21 @@ Timezone = Annotated[str, AfterValidator(_timezone)]
 
 
 def _phone(v: str) -> str:
-    return normalize_phone(v, get_settings().default_phone_region)
+    phone = normalize_phone(v, get_settings().default_phone_region)
+    if phone is None:
+        raise ValueError("invalid phone number")
+    return phone
+
+
+def _email(v: str) -> str:
+    email = normalize_email(v)
+    if email is None:
+        raise ValueError("invalid email")
+    return email
 
 
 Phone = Annotated[str, Field(max_length=40), AfterValidator(_phone)]
-Email = Annotated[str, Field(max_length=254), AfterValidator(normalize_email)]
+Email = Annotated[str, Field(max_length=254), AfterValidator(_email)]
 
 
 def _small_details(v: dict[str, Any]) -> dict[str, Any]:

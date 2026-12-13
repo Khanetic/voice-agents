@@ -34,6 +34,7 @@ cd backend && source .venv/bin/activate
 ruff check . && pytest -q -m "not integration"   # fast, no network
 pytest -q -m integration                          # repository contract vs local Supabase
 pytest -q                                         # everything (Supabase tests skip if it is down)
+pytest -q --cov=app/services --cov=app/tools      # coverage of the brain (target >= 90%)
 ```
 
 ## Try it with curl
