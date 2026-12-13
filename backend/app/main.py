@@ -1,7 +1,9 @@
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -14,7 +16,19 @@ settings = get_settings()
 setup_logging()
 log = logging.getLogger("app")
 
-app = FastAPI(title="VoiceAgents API", version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # one pooled HTTP client for PostgREST (and later providers), closed on shutdown
+    app.state.http = httpx.AsyncClient()
+    try:
+        yield
+    finally:
+        await app.state.http.aclose()
+
+
+app = FastAPI(title="VoiceAgents API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
