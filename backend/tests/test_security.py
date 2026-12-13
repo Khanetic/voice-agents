@@ -4,44 +4,22 @@ import time
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.core import security
 from app.core.config import Settings, get_settings
 from app.main import app
-
-URL = "http://supabase.test"
-KEY = ec.generate_private_key(ec.SECP256R1())  # plays Supabase's signing key
-OTHER_KEY = ec.generate_private_key(ec.SECP256R1())  # an attacker's key
+from tests.conftest import KEY, OTHER_KEY, URL, fake_settings, make_token
 
 client = TestClient(app)
 
 
-def fake_settings() -> Settings:
-    return Settings(_env_file=None, supabase_url=URL, tool_webhook_secret="s3cret")
-
-
 @pytest.fixture(autouse=True)
-def fake_supabase(monkeypatch):
+def fake_supabase(trust_test_key):
     app.dependency_overrides[get_settings] = fake_settings
-    monkeypatch.setattr(security, "_signing_key", lambda token, s: KEY.public_key())
     yield
     app.dependency_overrides.clear()
-
-
-def make_token(key=KEY, algorithm="ES256", **overrides) -> str:
-    now = int(time.time())
-    claims = {
-        "sub": "user-1",
-        "email": "owner@example.test",
-        "aud": "authenticated",
-        "iss": f"{URL}/auth/v1",
-        "iat": now,
-        "exp": now + 3600,
-    } | overrides
-    return jwt.encode(claims, key, algorithm=algorithm)
 
 
 def get_me(token: str):

@@ -7,7 +7,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import me
+from app.api.routes import agents, appointments, calls, inbox, me, status_records
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import setup_logging
@@ -66,3 +66,5 @@ async def health():
 
 
 app.include_router(me.router)
+for r in (agents, appointments, calls, inbox, status_records):
+    app.include_router(r.router)
