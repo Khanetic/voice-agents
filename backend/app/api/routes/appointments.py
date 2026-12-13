@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
@@ -17,8 +16,8 @@ from app.schemas.appointment import (
     AppointmentStatus,
     AppointmentUpdate,
 )
-from app.schemas.common import DAYS
 from app.schemas.customer import CustomerIn
+from app.services.scheduling import is_within_hours
 
 router = APIRouter(prefix="/appointments", tags=["appointments"])
 MAX_RANGE = timedelta(days=62)
@@ -30,14 +29,8 @@ def _invalid(field: str, msg: str) -> RequestValidationError:
 
 def outside_hours(agent: dict, starts: datetime, ends: datetime) -> bool:
     """True when the booking is not fully inside one opening range (agent's timezone)."""
-    tz = ZoneInfo(agent.get("timezone") or "UTC")
-    s, e = starts.astimezone(tz), ends.astimezone(tz)
-    if s.date() != e.date() and e.time().isoformat() != "00:00:00":
-        return True
-    start_hm = s.strftime("%H:%M")
-    end_hm = "24:00" if e.date() != s.date() else e.strftime("%H:%M")
-    ranges = (agent.get("business_hours") or {}).get(DAYS[s.weekday()], [])
-    return not any(r[0] <= start_hm and end_hm <= r[1] for r in ranges)
+    tz = agent.get("timezone") or "UTC"
+    return not is_within_hours(starts, ends, agent.get("business_hours"), tz)
 
 
 _JSON_TYPES = {"string": str, "boolean": bool, "integer": int, "number": int | float}
