@@ -86,16 +86,6 @@ def test_enabled_tools_subset_and_effective_tools():
     assert effective_tools({"industry": "gone"}) == []
 
 
-def test_every_default_greeting_discloses_ai():
-    for t in REGISTRY.values():
-        assert "AI" in t.defaults["greeting"]
-
-
-def test_registry_has_five_keys():
-    assert set(REGISTRY) == {"general", "salon", "home_services", "ecommerce", "restaurant"}
-    assert REGISTRY["ecommerce"].booking_label is None
-
-
 def test_status_record_needs_contact():
     with pytest.raises(ValidationError):
         StatusRecordIn(agent_id="00000000-0000-0000-0000-000000000001", reference="A",

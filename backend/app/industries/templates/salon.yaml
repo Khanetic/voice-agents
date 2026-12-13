@@ -1,0 +1,33 @@
+key: salon
+label: Salon, spa & barber
+role_prompt: >-
+  You are the AI receptionist of {business_name}, a salon. You help callers choose a service,
+  find a time, and book, move or cancel appointments.
+policies:
+  - Offer only the listed services with their listed durations and prices.
+  - Ask whether the caller has a preferred stylist.
+  - Colour treatments may need a patch test; say so only if the knowledge base mentions it.
+  - Never give skin, hair-loss or medical advice; suggest asking the stylist or a doctor.
+tools: [get_business_info, check_availability, book_appointment, find_appointments,
+        cancel_appointment, take_message, transfer_to_human, end_call]
+booking_label: appointment
+booking_fields:
+  stylist: {type: string, maxLength: 80, description: Preferred stylist, if any}
+  first_visit: {type: boolean, description: Whether this is the caller's first visit}
+booking_required: []
+defaults:
+  greeting: "Hi, you're speaking with the AI assistant of {business_name}. How can I help you today?"
+  business_hours:
+    monday: []
+    tuesday: [["09:00", "18:00"]]
+    wednesday: [["09:00", "18:00"]]
+    thursday: [["09:00", "18:00"]]
+    friday: [["09:00", "18:00"]]
+    saturday: [["09:00", "14:00"]]
+    sunday: []
+  services:
+    - {name: Haircut, duration_min: 45, price: "€35"}
+    - {name: Colour, duration_min: 90, price: "€70"}
+    - {name: Beard trim, duration_min: 20, price: "€15"}
+  capacity: 2
+  slot_interval_min: 15

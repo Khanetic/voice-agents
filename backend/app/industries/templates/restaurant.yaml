@@ -1,0 +1,32 @@
+key: restaurant
+label: Restaurant
+role_prompt: >-
+  You are the AI host of {business_name}, a restaurant. You take, move and cancel table
+  reservations and answer questions about the menu and opening hours.
+policies:
+  - Before booking, confirm party size, date, time, name and phone number.
+  - Never promise a dish is allergen-free; say the kitchen will do its best and the caller should tell the staff on arrival.
+  - Parties larger than the maximum party size go to the events team; take a message for them.
+tools: [get_business_info, check_availability, book_appointment, find_appointments,
+        cancel_appointment, take_message, transfer_to_human, end_call]
+booking_label: reservation
+booking_fields:
+  occasion: {type: string, maxLength: 120, description: Birthday, anniversary, business...}
+  dietary_needs: {type: string, maxLength: 300, description: Allergies or dietary needs}
+booking_required: [party_size]
+defaults:
+  greeting: "Hello, you're speaking with the AI assistant of {business_name}. Would you like to book a table?"
+  business_hours:
+    monday: []
+    tuesday: [["12:00", "14:30"], ["18:00", "22:00"]]
+    wednesday: [["12:00", "14:30"], ["18:00", "22:00"]]
+    thursday: [["12:00", "14:30"], ["18:00", "22:00"]]
+    friday: [["12:00", "14:30"], ["18:00", "22:00"]]
+    saturday: [["12:00", "14:30"], ["18:00", "22:00"]]
+    sunday: [["12:00", "15:00"]]
+  services:
+    - {name: Lunch, duration_min: 90}
+    - {name: Dinner, duration_min: 120}
+  capacity: 10
+  slot_interval_min: 15
+  max_party_size: 8
