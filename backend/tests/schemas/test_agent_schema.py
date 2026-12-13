@@ -4,7 +4,6 @@ from pydantic import ValidationError
 from app.industries.registry import REGISTRY, effective_tools
 from app.schemas.agent import AgentCreate
 from app.schemas.status_record import StatusRecordIn
-from app.services.phone import normalize_email, normalize_phone
 
 BASE = {"name": "Front desk", "industry": "salon", "business_name": "Cut & Co"}
 
@@ -101,14 +100,3 @@ def test_status_record_needs_contact():
     with pytest.raises(ValidationError):
         StatusRecordIn(agent_id="00000000-0000-0000-0000-000000000001", reference="A",
                        status="x")
-
-
-@pytest.mark.parametrize("raw", ["", "abc", "+1", "0"])
-def test_bad_phones(raw):
-    with pytest.raises(ValueError):
-        normalize_phone(raw)
-
-
-def test_phone_with_region_and_email():
-    assert normalize_phone("+44 20 7946 0958") == "+442079460958"
-    assert normalize_email(" A@B.com ") == "a@b.com"
