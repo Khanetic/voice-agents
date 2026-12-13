@@ -101,3 +101,21 @@ def test_status_transitions(api):
     assert api.client.patch(url, json={"status": "completed"}, headers=api.a).status_code == 409
     assert api.client.patch(url, json={"notes": "called back"}, headers=api.a).status_code == 200
     assert api.client.patch(url, json={"status": "booked"}, headers=api.a).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        {"outside_hours": False},  # not a salon booking field: client cannot spoof the flag
+        {"stylist": 5},  # wrong type
+        {"first_visit": "yes"},
+        {"stylist": "x" * 81},  # maxLength 80
+    ],
+)
+def test_details_must_match_booking_fields(api, details):
+    assert book(api, api.agent(), details=details).status_code == 422
+
+
+def test_known_details_accepted(api):
+    r = book(api, api.agent(), details={"stylist": "Mia", "first_visit": True})
+    assert r.status_code == 201 and r.json()["details"] == {"stylist": "Mia", "first_visit": True}

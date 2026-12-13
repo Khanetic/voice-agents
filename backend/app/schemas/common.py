@@ -2,7 +2,7 @@
 
 import re
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 from zoneinfo import available_timezones
 
 from fastapi import Query
@@ -66,6 +66,23 @@ def _phone(v: str) -> str:
 
 Phone = Annotated[str, Field(max_length=40), AfterValidator(_phone)]
 Email = Annotated[str, Field(max_length=254), AfterValidator(normalize_email)]
+
+
+def _small_details(v: dict[str, Any]) -> dict[str, Any]:
+    if len(v) > 20:
+        raise ValueError("too many detail fields (max 20)")
+    for key, value in v.items():
+        if not key or len(key) > 40:
+            raise ValueError("detail keys must be 1-40 characters")
+        if not isinstance(value, str | bool | int | float | None):
+            raise ValueError("detail values must be plain text, numbers or true/false")
+        if isinstance(value, str) and len(value) > 500:
+            raise ValueError(f"{key}: too long (max 500)")
+    return v
+
+
+# free-form extra fields stored as jsonb: small, flat, scalar values only
+Details = Annotated[dict[str, Any], AfterValidator(_small_details)]
 
 
 class Service(BaseModel):

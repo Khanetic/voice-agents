@@ -72,3 +72,12 @@ def test_csv_too_big_413(api):
 def test_csv_needs_header(api):
     agent = api.agent(industry="ecommerce")
     assert upload(api, agent["id"], "").status_code == 422
+
+
+def test_details_size_capped(api):
+    agent = api.agent(industry="ecommerce")
+    body = {"agent_id": agent["id"], "reference": "R", "customer_phone": "+4930123456",
+            "status": "s"}
+    for details in [{f"k{i}": "v" for i in range(21)}, {"k": "x" * 501}, {"k": {"nested": 1}}]:
+        r = api.client.post("/status-records", json=body | {"details": details}, headers=api.a)
+        assert r.status_code == 422

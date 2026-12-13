@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.common import Email, Phone
+from app.schemas.common import Details, Email, Phone
 
 StatusKind = Literal["order", "job"]
 
@@ -18,7 +18,7 @@ class StatusRecordIn(BaseModel):
     customer_phone: Phone | None = None
     customer_email: Email | None = None
     status: str = Field(min_length=1, max_length=120)
-    details: dict[str, Any] = Field(default_factory=dict)
+    details: Details = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _contact_needed(self):

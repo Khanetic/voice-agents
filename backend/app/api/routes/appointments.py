@@ -40,6 +40,28 @@ def outside_hours(agent: dict, starts: datetime, ends: datetime) -> bool:
     return not any(r[0] <= start_hm and end_hm <= r[1] for r in ranges)
 
 
+_JSON_TYPES = {"string": str, "boolean": bool, "integer": int, "number": int | float}
+
+
+def _check_details(details: dict, fields: dict[str, dict]) -> dict:
+    """Only the template's booking fields, with their JSON-schema type and length."""
+    out = {}
+    for key, value in details.items():
+        spec = fields.get(key)
+        if spec is None:
+            allowed = ", ".join(fields) or "none"
+            raise _invalid(f"details.{key}", f"unknown field; allowed: {allowed}")
+        if value is None:
+            continue
+        expected = _JSON_TYPES.get(spec.get("type", "string"), str)
+        if not isinstance(value, expected) or (expected is not bool and isinstance(value, bool)):
+            raise _invalid(f"details.{key}", f"must be {spec.get('type', 'string')}")
+        if isinstance(value, str) and len(value) > spec.get("maxLength", 500):
+            raise _invalid(f"details.{key}", "too long")
+        out[key] = value
+    return out
+
+
 async def _customer_id(repo: Repository, owner: CurrentUser, c: CustomerIn | None) -> str | None:
     if c is None or not (c.name or c.phone or c.email):
         return None
@@ -105,7 +127,7 @@ async def create_appointment(body: AppointmentCreate, owner: Owner, repo: Repo) 
             loc = field if field == "party_size" else f"details.{field}"
             raise _invalid(loc, f"{field} is required")
 
-    details = dict(body.details)
+    details = _check_details(body.details, template.booking_fields)
     if outside_hours(agent, body.starts_at, ends_at):
         details["outside_hours"] = True
 
