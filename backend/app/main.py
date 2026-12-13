@@ -1,19 +1,34 @@
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import me
+from app.api.routes import agents, appointments, calls, inbox, me, status_records
 from app.core.config import get_settings
+from app.core.errors import register_exception_handlers
 from app.core.logging import setup_logging
 
 settings = get_settings()
 setup_logging()
 log = logging.getLogger("app")
 
-app = FastAPI(title="VoiceAgents API", version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # one pooled HTTP client for PostgREST (and later providers), closed on shutdown
+    app.state.http = httpx.AsyncClient()
+    try:
+        yield
+    finally:
+        await app.state.http.aclose()
+
+
+app = FastAPI(title="VoiceAgents API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -22,6 +37,7 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["x-request-id"],
 )
+register_exception_handlers(app)
 
 
 @app.middleware("http")
@@ -50,3 +66,5 @@ async def health():
 
 
 app.include_router(me.router)
+for r in (agents, appointments, calls, inbox, status_records):
+    app.include_router(r.router)

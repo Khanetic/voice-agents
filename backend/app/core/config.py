@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     elevenlabs_webhook_secret: str = ""
     tool_webhook_secret: str = ""
 
+    default_phone_region: str = "DE"  # for numbers typed without +country code
+
     firehose_stream: str = ""  # empty = events go to the log only
 
 

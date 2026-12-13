@@ -15,3 +15,5 @@ __pycache__/
 # private
 COSTS.md
 docs/
+# spec-driven build docs: local only
+specs/
